@@ -25,14 +25,6 @@ class _OnboardingSurveyScreenState extends State<OnboardingSurveyScreen> {
   bool _completed = false;
   int _index = 0;
 
-  static const _scoreLabels = <int, String>{
-    0: 'Muy mal',
-    1: 'Mal',
-    2: 'Normal',
-    3: 'Bien',
-    4: 'Excelente',
-  };
-
   static const _scoreIcons = <int, IconData>{
     0: Icons.sentiment_very_dissatisfied_rounded,
     1: Icons.sentiment_dissatisfied_rounded,
@@ -259,27 +251,32 @@ class _OnboardingSurveyScreenState extends State<OnboardingSurveyScreen> {
                               ),
                               SizedBox(height: 8.h),
                               Text(
-                                'Elige la opción que mejor describa cómo te has sentido.',
+                                'Valora de 0 a 4, donde 0 es lo mínimo y 4 lo máximo.',
                                 style: GoogleFonts.fredoka(
                                   fontSize: 13.sp,
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
                               SizedBox(height: 20.h),
-                              for (final entry in _scoreLabels.entries)
-                                Padding(
-                                  padding: EdgeInsets.only(bottom: 10.h),
-                                  child: _ScoreOption(
-                                    score: entry.key,
-                                    label: entry.value,
-                                    icon: _scoreIcons[entry.key]!,
-                                    selected:
-                                        _answers[question.id] == entry.key,
-                                    onTap: () => setState(
-                                      () => _answers[question.id] = entry.key,
+                              Row(
+                                children: [
+                                  for (final entry in _scoreIcons.entries) ...[
+                                    if (entry.key > 0) SizedBox(width: 8.w),
+                                    Expanded(
+                                      child: _ScoreOption(
+                                        score: entry.key,
+                                        icon: entry.value,
+                                        selected:
+                                            _answers[question.id] == entry.key,
+                                        onTap: () => setState(
+                                          () =>
+                                              _answers[question.id] = entry.key,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                  ],
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -357,14 +354,12 @@ class _SurveyBackButton extends StatelessWidget {
 class _ScoreOption extends StatelessWidget {
   const _ScoreOption({
     required this.score,
-    required this.label,
     required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final int score;
-  final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
@@ -374,72 +369,65 @@ class _ScoreOption extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final scoreColor = _scoreColor(context, score);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(17.r),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: selected
-              ? scoreColor.withValues(alpha: 0.1)
-              : colors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(17.r),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Valor $score de 4',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(17.r),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(vertical: 12.h),
+          decoration: BoxDecoration(
             color: selected
-                ? scoreColor
-                : colors.outlineVariant.withValues(alpha: 0.8),
-            width: selected ? 2 : 1,
+                ? scoreColor.withValues(alpha: 0.1)
+                : colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(17.r),
+            border: Border.all(
+              color: selected
+                  ? scoreColor
+                  : colors.outlineVariant.withValues(alpha: 0.8),
+              width: selected ? 2 : 1,
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 43.w,
-              height: 43.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: scoreColor.withValues(alpha: selected ? 0.18 : 0.1),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44.w,
+                height: 44.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scoreColor.withValues(alpha: selected ? 0.18 : 0.1),
+                ),
+                child: Icon(icon, color: scoreColor, size: 28.sp),
               ),
-              child: Icon(icon, color: scoreColor, size: 25.sp),
-            ),
-            SizedBox(width: 13.w),
-            Container(
-              width: 26.w,
-              height: 26.w,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected ? scoreColor : colors.surfaceContainerHighest,
-              ),
-              child: Text(
-                '$score',
-                style: GoogleFonts.fredoka(
+              SizedBox(height: 10.h),
+              Container(
+                width: 26.w,
+                height: 26.w,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
                   color: selected
-                      ? context.appColors.overlayOnGradient
-                      : colors.onSurfaceVariant,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12.sp,
+                      ? scoreColor
+                      : colors.surfaceContainerHighest,
+                ),
+                child: Text(
+                  '$score',
+                  style: GoogleFonts.fredoka(
+                    color: selected
+                        ? context.appColors.overlayOnGradient
+                        : colors.onSurfaceVariant,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.sp,
+                  ),
                 ),
               ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.fredoka(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w600,
-                  color: colors.onSurface,
-                ),
-              ),
-            ),
-            Icon(
-              selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-              color: selected ? scoreColor : colors.outline,
-              size: 23.sp,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
